@@ -1,0 +1,105 @@
+# Goose toolchain pin — Gosforge
+
+Pinned by M0.1 on 2026-12-05 (UTC). Changing any line here requires a new
+evidence entry in `docs/milestones/M0-evidence.md` and a re-validation of the
+acceptance criteria in `ROADMAP.md` M0.1.
+
+## Compiler
+
+| Field | Value |
+|---|---|
+| Release tag | `v2026.5` |
+| Compiler version | `goose v2026.5 (runtime e5a0f153665a)` |
+| Upstream commit | `3fcfb2fd38d8b96d21d7e6baa32c666ce0d60d22` |
+| Commit relation | Tag `v2026.5` points at this exact commit (verified `git rev-list -n1 v2026.5`) |
+| Same as research pin | Yes — `docs/research/goose/sources.md` names the same commit |
+| Release date | 2026-12-02 |
+| Asset | `goose-v2026.5-windows-x64.zip` |
+| Asset size | 13,251,909 bytes |
+| SHA-256 | `2dbf66970368896cd02c2f04c1cd0a722d4a0bd11cc30b178aff2e825c2842aa` |
+| Checksum source | Release `SHA256SUMS`; verified OK with `sha256sum -c` |
+
+## Installation method
+
+1. Download the release asset and `SHA256SUMS` from
+   `https://github.com/aardappel/goose/releases/download/v2026.5/`.
+2. Verify with `sha256sum -c --ignore-missing SHA256SUMS`.
+3. Unpack; move the tree to `C:/Users/canoheil/goose/goose-v2026.5`.
+4. Version selection: the directory `C:/Users/canoheil/goose/current` is used
+   for PATH entries so upgrades are a re-point, not a re-install.
+5. Add `C:/Users/canoheil/goose/current` to `PATH`.
+
+No `GOOSE_HOME` override is set; the default `C:/Users/canoheil/.goose`
+is used for build intermediates and the package cache.
+
+## Built-in packages (verified by `goose toolchain`)
+
+```
+built in:     physics, gfx, audio, ui
+```
+
+This means `gfx`, `audio`, `ui`, and `physics` are compiled into the compiler
+binary. A program importing them runs in-process (`goose run`) with nothing
+fetched and nothing installed. This was verified with an empty `GOOSE_HOME`.
+
+## Native package libraries shipped in `pkg/gfx/lib`
+
+`SDL3-static.lib`, `goose_gfx.lib`, `goose_audio.lib`, `goose_ui.lib`.
+
+These are **MSVC-built** static libraries. They are usable only with an MSVC
+(or clang-cl) link of the C the compiler emits. See the `goose build` finding
+below.
+
+## Host C toolchain (observed, not chosen by us)
+
+| Field | Value |
+|---|---|
+| Compiler | `gcc` 16.2.0 (MinGW-W64, UCRT) |
+| `goose toolchain` id | `gcc-16.2.0-0b42d488` |
+| Style | `cc` |
+| C++ | `g++` 16.2.0, C++20 builds |
+| CMake | 4.4.4 |
+| Ninja | present |
+| git | 2.54.0.windows.1 |
+| MSVC `cl` / `clang-cl` | **not installed** |
+
+## Verified build status
+
+| Command class | Status | Evidence |
+|---|---|---|
+| `goose version`, `goose toolchain`, `goose help build` | PASS | M0.1 |
+| `goose check` (plain and gfx program) | PASS | M0.1 |
+| `goose run` non-gfx program | PASS | M0.1 |
+| `goose build` non-gfx program (MinGW) | PASS | M0.1 |
+| `goose run` gfx program, D3D12, window, frames | PASS | M0.1 |
+| `goose run` official `27_gfx_cube` sample | PASS | M0.1 |
+| `goose build` gfx program (shipped MSVC libs + MinGW) | **FAIL** | 1616 link errors, MSVC-only symbols |
+| gfx package rebuilt from source with MinGW | PASS | 283/283 targets |
+| Native gfx executable linked with MinGW-built libs and run | PASS | M0.1 |
+
+The `goose build` failure is an **environment/toolchain mismatch**, not a
+missing feature: the shipped package libraries and the host link are different
+C runtimes. README states `goose build` on Windows needs Visual Studio 2022+ or
+clang; gcc is not the supported Windows build compiler for the shipped libs.
+
+## Reproducible native gfx link (verified)
+
+```
+goose -o prog.c prog.goose
+
+gcc -O2 -Wl,--stack,67108864 prog.c \
+    "$GOOSE_HOME/build/runtime/*/*/goose_runtime.o" \
+    <mingw-built>/libgoose_gfx.a <mingw-built>/libgoose_audio.a \
+    <mingw-built>/SDL/libSDL3.a <mingw-built>/libgoose_ui.a \
+    -lkernel32 -luser32 -lgdi32 -lwinmm -limm32 -lole32 -loleaut32 \
+    -lversion -luuid -ladvapi32 -lsetupapi -lshell32 -ldinput8 \
+    -o prog.exe
+```
+
+The `the mingw-built` libs are produced by configuring and building
+`github.com/aardappel/goose_gfx` at tag `v2` (submodules `third_party/SDL` and
+`third_party/nuklear` initialised) with CMake + Ninja and `gcc`. Verified SDL
+3.4.16, Nuklear 4.13.3, GPU backends d3d12 and vulkan.
+
+This is a **manual workaround proven in M0.1**, not yet the project's build
+system. Automating it is M0.2 work and needs an ADR (native link policy).
