@@ -1,0 +1,22 @@
+# Normalize line endings in the repository, not in the working tree checkout
+# of files that must stay byte-identical.
+#
+# The Goose research under docs/research/ is a verbatim extract pinned to an
+# upstream commit (see docs/research/goose/sources.md). It must be committed
+# with LF endings so it can be diffed and re-verified against upstream.
+* text=auto eol=lf
+
+# Never convert these.
+*.goose  text eol=lf
+*.md     text eol=lf
+*.c      text eol=lf
+*.h      text eol=lf
+*.sh     text eol=lf
+
+# Binary assets (none committed yet; documents the intent).
+*.png    binary
+*.jpg    binary
+*.bmp    binary
+*.wav    binary
+*.ogg    binary
+*.zip    binary
