@@ -1,0 +1,31 @@
+# Build artifacts and toolchain output (see AGENTS.md §7)
+*.exe
+*.obj
+*.pdb
+*.lib
+*.dll
+*.debug.json
+*.o
+*.out
+
+# Goose generated C (unless a task explicitly commits an emitted artifact)
+*.gen.c
+goose-out/
+
+# Local toolchain and package caches
+.goose-cache/
+GOOSE_HOME/
+**/pkg/
+**/build/
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Validation program binaries produced by M0 tasks
+docs/milestones/tmp/
+examples/tmp/
+tests/tmp/
